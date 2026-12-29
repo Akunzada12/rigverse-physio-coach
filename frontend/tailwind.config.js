@@ -18,6 +18,7 @@ export default {
       },
       animation: {
         enter: 'enter .28s cubic-bezier(.22,1,.36,1) backwards',
+        rise: 'enter .6s cubic-bezier(.22,1,.36,1) backwards',
         tick: 'tick .24s cubic-bezier(.22,1,.36,1)',
       },
     },

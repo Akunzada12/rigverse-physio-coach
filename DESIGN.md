@@ -65,6 +65,10 @@ The exercise is the only thing that moves for long. Otherwise: 150 ms colour cha
 repetition counter. "Reduce motion" (Settings or the system) removes these and camera glides; the demonstration still plays because it is the lesson,
 and can be paused.
 
+**Sign-in and registration** are the only pages where the character answers the interface: it practises while nobody is typing, looks at the field in use, covers its eyes for
+the password, shakes its head when the form is refused and raises its arms on success (`three-animation/greeter.js`). The arc beside each arm is the character's real
+shoulder angle. The coach can be paused, and with "Reduce motion" it changes posture without moving in between and nobody waits for the welcome.
+
 ## Words
 
 Plain, short, second person. **One correction at a time.** Results are "Matches reference", "Needs correction", "Could not assess". No overall percentage or

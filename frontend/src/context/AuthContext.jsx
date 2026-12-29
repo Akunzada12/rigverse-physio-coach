@@ -22,8 +22,17 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => ({
     user, loading,
-    login: async (email, password) => afterSignIn(await api.login({ email, password })),
-    register: async (body) => afterSignIn(await api.register(body)),
+    /** `onAccepted(me)` may finish an animation first: once the user is set, the signed-in layout replaces the page. */
+    login: async (email, password, onAccepted) => {
+      const me = await api.login({ email, password });
+      await onAccepted?.(me);
+      return afterSignIn(me);
+    },
+    register: async (body, onAccepted) => {
+      const me = await api.register(body);
+      await onAccepted?.(me);
+      return afterSignIn(me);
+    },
     logout: async () => { try { await api.logout(); } finally { setUser(null); } },
     refresh: async () => setUser(await api.me()),
   }), [user, loading, afterSignIn]);

@@ -107,6 +107,7 @@ export class CartoonRig {
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const dark = new THREE.MeshBasicMaterial({ color: 0x1b1b1b });
     this.disposables.push(white, dark);
+    this.eyes = [];
     for (const sx of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03 * k, 14, 12), white);
       eye.scale.set(0.9, 1.15, 0.6);
@@ -117,6 +118,7 @@ export class CartoonRig {
       glint.position.set(0.006 * k, 0.007 * k, 0.034 * k);
       eye.add(pupil, glint);
       head.add(eye);
+      this.eyes.push(eye);
       const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.007 * k, 0.034 * k, 4, 8), hairMat);
       brow.rotation.z = Math.PI / 2 + sx * 0.12;
       brow.position.set(sx * 0.064 * k, 0.064 * k, B.headR * 0.93);
@@ -334,6 +336,8 @@ export class CartoonRig {
     this._updateSkeleton(fk, root);
     this.group.updateMatrixWorld(true);
   }
+
+  setEyesClosed(closed) { for (const eye of this.eyes) eye.scale.y = closed ? 0.12 : 1.15; }
 
   /** Joints to draw attention to (e.g. ['shoulder_r', 'shoulder_l']); a glowing ball pulses at each until cleared. */
   setHighlight(keys = []) {

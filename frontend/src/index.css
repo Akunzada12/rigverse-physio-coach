@@ -93,6 +93,26 @@ details > summary::after {
 }
 details[open] > summary::after { transform: rotate(-135deg); }
 
+/* ---------- sign-in and registration: the form beside (phone: below) the coach. When it succeeds the form leaves and the coach takes the page ---------- */
+.login { --away: -1; display: flex; flex-direction: column-reverse; justify-content: flex-end; min-height: 100vh; min-height: 100dvh; overflow: clip; }
+[dir='rtl'] .login { --away: 1; }
+.login-form { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; transition: transform .8s cubic-bezier(.65,0,.2,1), visibility 0s .8s; }
+.login-coach { position: relative; display: flex; flex-direction: column; height: 38vh; min-height: 15rem; transition: transform .8s cubic-bezier(.65,0,.2,1); }
+.login-fields > * { animation: enter .6s cubic-bezier(.22,1,.36,1) .28s backwards; }
+.login-fields > :nth-child(1) { animation-delay: .07s; }
+.login-fields > :nth-child(2) { animation-delay: .14s; }
+.login-fields > :nth-child(3) { animation-delay: .21s; }
+.login-scene { position: absolute; inset: -11% 0 11%; } /* raised, so the words are below the floor */
+.login-done .login-form { transform: translateY(100%); visibility: hidden; }
+.login-done .login-coach { transform: translateY(28vh); }
+@media (min-width: 1024px) {
+  .login { display: grid; grid-template-columns: 44% 56%; }
+  .login-coach { position: sticky; top: 0; height: 100vh; }
+  .login-scene { inset-inline: -22vw; } /* continues behind the form, so the floor is complete when the form leaves */
+  .login-done .login-form { transform: translateX(calc(var(--away) * 100%)); }
+  .login-done .login-coach { transform: translateX(calc(var(--away) * 22vw)); }
+}
+
 /* ---------- high contrast: solid black edges, no soft greys ---------- */
 html[data-contrast='high'] body { @apply bg-white text-black; }
 html[data-contrast='high'] :is(.panel, .input, .choice, .btn-secondary) { @apply border-2 border-black; }
