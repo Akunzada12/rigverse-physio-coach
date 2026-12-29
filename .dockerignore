@@ -1,0 +1,17 @@
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+.venv
+venv
+data
+.env
+.git
+frontend/dist
+frontend/public/mediapipe
+frontend/dev
+frontend/tests
+backend/tests
+ai_engine/tests
+documentation
+datasets

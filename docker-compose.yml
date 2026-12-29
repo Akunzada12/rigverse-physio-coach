@@ -1,0 +1,59 @@
+# ANIMATED: PostgreSQL + the app. Optional HTTPS front door (Caddy) via:  docker compose --profile https up -d --build
+# Copy .env.example to .env and fill in the three REQUIRED values first.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: animated
+      POSTGRES_USER: animated
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U animated -d animated"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://animated:${POSTGRES_PASSWORD}@db:5432/animated
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env (see .env.example)}
+      THERAPIST_INVITE_CODE: ${THERAPIST_INVITE_CODE:?set THERAPIST_INVITE_CODE in .env}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+    volumes:
+      - appdata:/data
+    # Published on this machine only. The camera needs HTTPS (or http://localhost), so for any other
+    # computer use the https profile below, or put your own TLS proxy in front of port 8000.
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+
+  caddy:
+    profiles: ["https"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  dbdata:
+  appdata:
+  caddy_data:
+  caddy_config:

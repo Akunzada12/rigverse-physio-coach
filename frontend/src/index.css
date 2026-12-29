@@ -1,0 +1,110 @@
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource/noto-naskh-arabic/400.css';
+@import '@fontsource/noto-naskh-arabic/700.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --scale: 1; color-scheme: light; }
+html { font-size: calc(16px * var(--scale)); scroll-padding-top: 5.5rem; -webkit-tap-highlight-color: transparent; }
+body { @apply min-h-screen bg-canvas text-ink antialiased; }
+html[lang='ur'] body { font-family: 'Noto Naskh Arabic', 'Manrope Variable', serif; line-height: 1.9; }
+h1, h2, h3 { text-wrap: balance; }
+button, a, label, select, input { touch-action: manipulation; }
+::selection { @apply bg-teal-200 text-teal-900; }
+input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: theme('colors.teal.600'); }
+
+/* one focus style everywhere; lighter on the navy stage */
+:focus-visible { outline: 3px solid theme('colors.teal.600'); outline-offset: 2px; }
+.stage :focus-visible, .on-navy :focus-visible { outline-color: theme('colors.adjust.400'); }
+
+@layer components {
+  /* ---------- surfaces ---------- */
+  .panel { @apply rounded-lg border border-line bg-surface; }
+  .panel-body { @apply p-4 sm:p-5; }
+  .stage { @apply bg-navy-900 text-navy-100; }
+  .stage-bar { @apply border-navy-700 bg-navy-950; }
+
+  /* ---------- type ---------- */
+  .h-page { @apply text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem] sm:leading-9; }
+  .h-section { @apply text-lg font-bold text-ink; }
+  .num { font-variant-numeric: tabular-nums; }
+  .help { @apply text-sm text-muted; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    @apply inline-flex min-h-[44px] select-none items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-base font-bold leading-tight disabled:cursor-not-allowed disabled:opacity-45;
+    transition: background-color .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .btn:not(:disabled):active { transform: translateY(1px); }
+  .btn-primary { @apply bg-teal-600 text-white hover:bg-teal-700; }
+  .btn-secondary { @apply border-line-strong bg-surface text-ink hover:border-teal-600 hover:bg-teal-50 hover:text-teal-800; }
+  .btn-ghost { @apply text-teal-700 hover:bg-teal-50; }
+  .btn-danger { @apply bg-danger-600 text-white hover:bg-danger-800; }
+  .btn-danger-quiet { @apply border-danger-600 bg-surface text-danger-600 hover:bg-danger-50; }
+  .btn-sm { @apply min-h-[36px] px-3 py-1 text-sm; }
+  .btn-lg { @apply min-h-[56px] px-6 text-lg; }
+  /* on the navy stage */
+  .btn-stage { @apply border-navy-600 bg-navy-800 text-navy-50 hover:border-navy-400 hover:bg-navy-700; }
+  .btn-stage-on, .btn-stage[aria-pressed='true'] { @apply border-teal-300 bg-teal-800 text-white; }
+  .btn-stage-primary { @apply bg-teal-300 text-navy-950 hover:bg-teal-200; }
+
+  /* ---------- forms ---------- */
+  .input {
+    @apply block min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-muted hover:border-navy-500;
+    transition: border-color .15s;
+  }
+  .input[aria-invalid='true'] { @apply border-danger-600; }
+  .stage .input { @apply border-navy-500 bg-navy-800 text-white; }
+  .label { @apply mb-1.5 block text-sm font-bold text-ink; }
+  .stage .label, .stage .help { @apply text-navy-200; }
+
+  /* selectable row (radio / checkbox) */
+  .choice {
+    @apply flex min-h-[48px] cursor-pointer items-center gap-3 rounded-md border border-line-strong bg-surface px-3 py-2.5 font-semibold hover:border-teal-600;
+    transition: border-color .15s, background-color .15s;
+  }
+  .choice-on { @apply border-teal-600 bg-teal-50 text-teal-900 shadow-[inset_0_0_0_1px_theme(colors.teal.600)]; }
+  .choice:focus-within:has(:focus-visible) { outline: 3px solid theme('colors.teal.600'); outline-offset: 2px; }
+
+  /* ---------- tables ---------- */
+  .table { @apply w-full text-start text-sm; }
+  .table th { @apply whitespace-nowrap border-b border-line-strong px-3 py-2 text-start font-bold text-muted; }
+  .table td { @apply border-b border-line px-3 py-2.5 align-top; }
+  .table tr:last-child td { @apply border-b-0; }
+
+  /* ---------- navigation ---------- */
+  .nav-link {
+    @apply flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 font-semibold text-body hover:bg-navy-50 hover:text-ink;
+    transition: background-color .15s, color .15s;
+  }
+  .nav-link.active { @apply bg-teal-50 text-teal-800; }
+
+  /* timeline slider on the stage */
+  .scrub { @apply h-8 w-full cursor-pointer bg-transparent; accent-color: theme('colors.teal.300'); }
+}
+
+/* <details>: chevron */
+details > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after {
+  content: ''; flex: none; width: .5rem; height: .5rem; margin-inline-end: .25rem; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); transition: transform .2s; opacity: .7;
+}
+details[open] > summary::after { transform: rotate(-135deg); }
+
+/* ---------- high contrast: solid black edges, no soft greys ---------- */
+html[data-contrast='high'] body { @apply bg-white text-black; }
+html[data-contrast='high'] :is(.panel, .input, .choice, .btn-secondary) { @apply border-2 border-black; }
+html[data-contrast='high'] :is(.help, .text-muted, .text-body, .label) { @apply text-black; }
+html[data-contrast='high'] .btn-primary { @apply bg-teal-900; }
+html[data-contrast='high'] .choice-on { @apply bg-teal-900 text-white; }
+html[data-contrast='high'] .nav-link.active { @apply bg-teal-900 text-white; }
+html[data-contrast='high'] .stage { @apply bg-black; }
+html[data-contrast='high'] .stage :is(.help, .label, .text-navy-200, .text-navy-300) { @apply text-white; }
+html[data-contrast='high'] main a:not(.btn) { @apply underline; }
+
+/* ---------- reduced motion: from the person's setting or the operating system's ---------- */
+html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-motion='reduce'] *::after {
+  animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.001ms !important;
+}
