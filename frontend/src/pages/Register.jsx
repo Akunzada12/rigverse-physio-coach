@@ -41,7 +41,7 @@ export default function Register() {
     try {
       const body = { role, name: f.name.trim(), email: f.email.trim(), password: f.password };
       if (role === 'patient' && f.therapist_code.trim()) body.therapist_code = f.therapist_code.trim().toUpperCase();
-      if (role === 'therapist') Object.assign(body, { invite_code: f.invite_code, qualifications: f.qualifications });
+      if (role === 'therapist') Object.assign(body, { invite_code: f.invite_code.trim(), qualifications: f.qualifications });
       await register(body, greet);
       nav('/');
     } catch (err) {
