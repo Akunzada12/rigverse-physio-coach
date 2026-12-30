@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { DataSourceSwitch, useDataSource } from '../components/DataSource.jsx';
 import Icon from '../components/Icon.jsx';
-import { Alert, Empty, Facts, LoadError, OutcomeBar, PageTitle, Section, Segmented, Spinner, exName, useTitle } from '../components/ui.jsx';
+import { Alert, Empty, Facts, LoadError, OutcomeBar, PageTitle, Section, Spinner, exName, useTitle } from '../components/ui.jsx';
 import { T, usePrefs } from '../context/PrefsContext.jsx';
 import { runSelfCheck } from '../research/selfCheck.js';
 import { TARGETS } from '../research/targets.js';
@@ -15,7 +15,7 @@ const MEASURES = [
   { key: 'timing', name: T('Movement timing'), how: T('Length of a repetition divided by the length of the approved reference.'), read: (d) => d.duration_ratio, unit: '×' },
   { key: 'dtwCost', name: T('DTW comparison cost'), how: T('Shape difference from the approved reference. 0 means the same shape.'), read: (d) => d.dtw_cost, unit: '' },
   { key: 'verdictAgreement', name: T('Agreement with the physiotherapist'), how: T('Needs a physiotherapist to judge the same repetitions without seeing the app’s result.') },
-  { key: 'characterComparison', name: T('Comparison of the three characters'), how: T('Needs participants to practise with each character. The character used is not stored with a session.') },
+  { key: 'characterComparison', name: T('Comparison of the three characters'), how: T('Needs participants to practise with each character. New sessions store the character used; older sessions have none.') },
   { key: 'clarity', name: T('Feedback clarity and usability'), how: T('Needs a questionnaire filled in by participants.') },
 ];
 
@@ -72,7 +72,7 @@ function SelfCheck() {
 
 export default function Research() {
   const { t, lang } = usePrefs();
-  const [params, setParams] = useSearchParams();
+  const [source, setSource] = useDataSource();
   const [all, setAll] = useState(null);
   const [error, setError] = useState(null);
   useTitle(t('Research'));
@@ -80,15 +80,23 @@ export default function Research() {
   useEffect(load, [load]);
   if (error) return <LoadError error={error} onRetry={load} />;
   if (!all) return <Spinner />;
-  const source = params.get('data') === 'simulated' ? 'simulated' : 'camera';
   const d = all[source];
   const any = d.repetitions > 0;
   const maxOf = (k) => Math.max(...d.exercises.map((e) => e[k]?.q3 ?? 0), d[k]?.q3 ?? 0) * 1.15 || 1;
   return (
     <div className="space-y-6">
       <PageTitle intro={t('Measurements stored from the sessions of your own patients.')}
-        actions={<Segmented label={t('Data source')} value={source} onChange={(v) => setParams(v === 'camera' ? {} : { data: v }, { replace: true })} options={[['camera', t('Real camera')], ['simulated', t('Simulated')]]} />}>{t('Research')}</PageTitle>
+        actions={(
+          <>
+            <DataSourceSwitch value={source} onChange={setSource} />
+            {any
+              ? <a className="btn btn-secondary" href={api.researchCsvUrl(source)}><Icon name="download" />{source === 'simulated' ? t('Download repetitions CSV (simulated)') : t('Download repetitions CSV')}</a>
+              : <button type="button" className="btn btn-secondary" disabled><Icon name="download" />{t('Download repetitions CSV')}</button>}
+          </>
+        )}>{t('Research')}</PageTitle>
       {source === 'simulated' && <Alert kind="warn" title={t('Not experimental results')}>{t('These numbers come from demo data and the simulated camera. Do not report them as findings.')}</Alert>}
+
+      {any && <p className="help max-w-3xl">{t('The CSV file has one row for each repetition. Patients appear as a number, without name or email. Keep the file private: it is still health data.')}</p>}
 
       {!any ? (
         <div className="panel"><Empty title={source === 'camera' ? t('No real-camera sessions yet.') : t('No simulated sessions yet.')}>{t('Results appear here after a linked patient finishes a session with a webcam.')}</Empty></div>

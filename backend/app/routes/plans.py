@@ -33,7 +33,11 @@ def plan_out(plan: models.ExercisePlan, with_sequence: bool = False) -> dict:
 
 def _build_items(items: list[schemas.PlanItemIn], therapist: models.Therapist, db: DbSession) -> list[models.PlanExercise]:
     out = []
+    used: set[int] = set()
     for pos, it in enumerate(items):
+        if it.exercise_id in used:  # results are saved per exercise: a second copy would overwrite the first
+            raise HTTPException(400, f"Item {pos + 1}: this exercise is already in the plan. Add each exercise only once")
+        used.add(it.exercise_id)
         ex = db.get(models.Exercise, it.exercise_id)
         ref = db.get(models.ExerciseReference, it.reference_id)
         if not ex or not ref or ref.exercise_id != ex.id:

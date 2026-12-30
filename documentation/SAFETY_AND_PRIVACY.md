@@ -30,6 +30,12 @@
   The therapist can see only linked patients.
 * **Patient rights built in:** `GET /api/privacy/export` (all of the patient's data as JSON), `POST /api/privacy/delete-account`
   (removes the account and its data; cascade verified by a test), consent history.
+* **A physiotherapist who leaves** does not take the patients' history along. If they have patients or plans, the account is
+  deactivated and anonymised (login blocked; name, email, qualifications and code removed), patients are unlinked and their active plans
+  are paused. Free text they wrote in plans and references stays. Without patients or plans the account is deleted completely.
+* **Research CSV:** a physiotherapist can download one row per repetition for their own linked patients. Patients appear as a number
+  without name or email. This is pseudonymous, not anonymous: the physiotherapist can still tell who is who. Do not put a patient's name
+  in the name of an exercise copy, because exercise names are in the file.
 * **Security measures:** bcrypt, httpOnly SameSite=Strict cookie (Secure over HTTPS), login and registration rate limits, role checks on
   every route, strict Content-Security-Policy, `frame-ancestors none`, `nosniff`, no-store on API responses, request size cap, therapist
   sign-up gated by an invite code, path-traversal protection for static files, CSV export protected against spreadsheet formula injection.

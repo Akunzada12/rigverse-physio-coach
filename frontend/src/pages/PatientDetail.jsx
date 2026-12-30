@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { DataSourceSwitch, useDataSource } from '../components/DataSource.jsx';
 import Icon from '../components/Icon.jsx';
 import ProgressView from '../components/ProgressView.jsx';
 import { Alert, Badge, Empty, LoadError, PageTitle, Section, Spinner, exName, fmtDate, useTitle } from '../components/ui.jsx';
@@ -13,6 +14,7 @@ const PLAN = { active: ['good', T('Active')], paused: ['warn', T('Paused')], arc
 export default function PatientDetail() {
   const { patientId } = useParams();
   const { t, lang } = usePrefs();
+  const [source, setSource] = useDataSource();
   const [data, setData] = useState(null);
   const [saved, setSaved] = useState([]);
   const [error, setError] = useState(null);
@@ -20,14 +22,16 @@ export default function PatientDetail() {
   useTitle(data?.name);
   const [msg, setMsg] = useState('');
   const load = () => {
-    api.therapistPatient(patientId).then(setData).catch(setError);
-    api.savedReports(patientId).then(setSaved).catch(() => {});
+    let current = true; // an answer that arrives after the choice changed is ignored
+    api.therapistPatient(patientId, source).then((d) => current && setData(d)).catch((e) => current && setError(e));
+    api.savedReports(patientId).then((r) => current && setSaved(r)).catch(() => {});
+    return () => { current = false; };
   };
-  useEffect(load, [patientId]);
+  useEffect(load, [patientId, source]);
 
   const attempt = async (fn) => { setProblem(''); setMsg(''); try { await fn(); load(); } catch (e) { setProblem(String(e.detail || e.message)); } };
   const setStatus = (plan, status) => attempt(() => api.patchPlan(plan.id, { status }));
-  const snapshot = () => attempt(async () => { await api.saveReport(patientId, 90); setMsg(t('A dated copy of these results was saved.')); });
+  const snapshot = () => attempt(async () => { await api.saveReport(patientId, 90, source); setMsg(t('A dated copy of these results was saved.')); });
 
   if (error) return <LoadError error={error} onRetry={() => { setError(null); load(); }} />;
   if (!data) return <Spinner />;
@@ -55,8 +59,8 @@ export default function PatientDetail() {
     <div className="space-y-6">
       <PageTitle back="/" intro={data.email} actions={(
         <>
-          <a className="btn btn-secondary" href={api.reportCsvUrl(patientId, 90)}><Icon name="download" />{t('Download CSV')}</a>
-          <button type="button" className="btn btn-secondary" onClick={snapshot}>{t('Save a dated copy')}</button>
+          <a className="btn btn-secondary" href={api.reportCsvUrl(patientId, 90, source)}><Icon name="download" />{source === 'simulated' ? t('Download CSV (simulated)') : t('Download CSV')}</a>
+          <button type="button" className="btn btn-secondary" onClick={snapshot}>{source === 'simulated' ? t('Save a dated copy (simulated)') : t('Save a dated copy')}</button>
           <Link className="btn btn-primary" to={`/patients/${patientId}/plan`}>{current ? t('Change plan') : t('Create plan')}</Link>
         </>
       )}>{data.name}</PageTitle>
@@ -76,12 +80,15 @@ export default function PatientDetail() {
         </Section>
       )}
 
-      <h2 className="pt-2 text-xl font-bold">{t('Results from the last 90 days')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <h2 className="text-xl font-bold">{t('Results from the last 90 days')}</h2>
+        <DataSourceSwitch value={source} onChange={setSource} />
+      </div>
       <ProgressView data={data.progress} />
 
       {saved.length > 0 && (
         <Section title={t('Saved copies')} flush>
-          <ul className="divide-y divide-line">{saved.map((r) => <li key={r.id} className="px-4 py-2.5 sm:px-5"><b><bdi>{fmtDate(r.report_date, lang)}</bdi></b> <span className="text-muted">{r.totals.sessions ?? 0} {t('sessions')}, {r.totals.completed_reps ?? 0} {t('good repetitions')}</span></li>)}</ul>
+          <ul className="divide-y divide-line">{saved.map((r) => <li key={r.id} className="px-4 py-2.5 sm:px-5"><b><bdi>{fmtDate(r.report_date, lang)}</bdi></b> <span className="text-muted">{r.totals.sessions ?? 0} {t('sessions')}, {r.totals.completed_reps ?? 0} {t('good repetitions')}</span>{r.data_source !== 'camera' && <span className="block text-sm text-muted">{r.data_source === 'simulated' ? t('Simulated') : t('Older copy: it may include simulated sessions.')}</span>}</li>)}</ul>
         </Section>
       )}
     </div>

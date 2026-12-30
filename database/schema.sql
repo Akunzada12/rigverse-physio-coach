@@ -171,6 +171,7 @@ CREATE TABLE sessions (
 	status VARCHAR(16) NOT NULL, 
 	camera_source VARCHAR(32) NOT NULL, 
 	duration_seconds INTEGER NOT NULL, 
+	character VARCHAR(16), 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(patient_id) REFERENCES patients (id) ON DELETE CASCADE, 
 	FOREIGN KEY(plan_id) REFERENCES exercise_plans (id) ON DELETE SET NULL

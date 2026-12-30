@@ -4,6 +4,7 @@ import Icon from '../components/Icon.jsx';
 import { Alert, Empty, Field, LoadError, PageTitle, Spinner, exName, fmtDate, useTitle } from '../components/ui.jsx';
 import { T, usePrefs } from '../context/PrefsContext.jsx';
 import { api } from '../services/api.js';
+import { addOnce, hasExercise, isRepeated } from '../services/planItems.js';
 
 const SIDE = { both: T('Both sides'), left: T('Left'), right: T('Right') };
 const TOLERANCE = [['', T('Standard')], ['0.15', T('Strict')], ['0.3', T('Relaxed')]];
@@ -19,6 +20,7 @@ export default function PlanEditor() {
   const [name, setName] = useState('Home exercise plan');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
+  const [repeated, setRepeated] = useState(null); // the exercise somebody tried to add twice
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -60,18 +62,20 @@ export default function PlanEditor() {
   const exOf = (id) => library?.find((e) => e.id === id);
 
   const add = async (ex) => {
+    if (hasExercise(items, ex.id)) { setRepeated(ex); return; }
+    setRepeated(null);
     let refs;
     try { refs = refsByEx[ex.id] ?? await loadRefs(ex.id); } catch (e) { setError(String(e.detail || e.message)); return; }
     setDirty(true);
     setRefsByEx((m) => ({ ...m, [ex.id]: refs }));
-    setItems((list) => [...list, {
+    setItems((list) => addOnce(list, {
       exercise_id: ex.id, reference_id: refs[0]?.id ?? '', target_repetitions: ex.config.default_reps ?? 8, side: ex.config.default_side,
       extreme_min: ex.config.limits.extreme_min, extreme_max: ex.config.limits.extreme_max, tolerance: '', rest_seconds: ex.config.rest_seconds ?? 20, note: '',
-    }]);
+    }));
   };
   const change = (i, patch) => { setDirty(true); setItems((l) => l.map((it, k) => (k === i ? { ...it, ...patch } : it))); };
   const move = (i, d) => { setDirty(true); setItems((l) => { const n = [...l]; const j = i + d; if (j < 0 || j >= n.length) return l; [n[i], n[j]] = [n[j], n[i]]; return n; }); };
-  const remove = (i) => { setDirty(true); setItems((l) => l.filter((_, k) => k !== i)); };
+  const remove = (i) => { setDirty(true); setRepeated(null); setItems((l) => l.filter((_, k) => k !== i)); };
 
   /** Suggest the permitted range from the approved reference: its peak ± 15 %. The physiotherapist decides. */
   const suggest = (i) => {
@@ -84,7 +88,8 @@ export default function PlanEditor() {
     change(i, { extreme_min: Math.round(peak * 0.85), extreme_max: Math.round(peak * 1.15) });
   };
 
-  const problems = items.map((it) => {
+  const problems = items.map((it, i) => {
+    if (isRepeated(items, i)) return t('This exercise is already in the plan above. Remove one of them.');
     if (!it.reference_id) return t('Choose an approved reference.');
     if (Number(it.extreme_min) >= Number(it.extreme_max)) return t('The lowest allowed angle must be below the highest.');
     return '';
@@ -124,6 +129,13 @@ export default function PlanEditor() {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
         <section className="panel panel-body">
           <h2 className="mb-2 h-section">{t('Add an exercise')}</h2>
+          {repeated && (
+            <Alert kind="warn" className="mb-3" title={t('{name} is already in this plan.', { name: exName(repeated, lang) })}>
+              {repeated.config.allowed_sides?.includes('both') === false
+                ? t('Each exercise can be added once. To train the other side too, make your own copy of the exercise and add the copy.')
+                : t('Each exercise can be added once. Change its repetitions or side in the plan. To train left and right, choose “Both sides”.')}
+            </Alert>
+          )}
           <ul className="max-h-[32rem] space-y-2 overflow-y-auto">
             {library.map((ex) => (
               <li key={ex.id} className="flex items-center justify-between gap-2 rounded-md border border-line p-2">

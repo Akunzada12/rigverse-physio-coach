@@ -1,9 +1,10 @@
 """RigVerse API + static hosting of the built React app (single container)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import mimetypes
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -16,25 +17,49 @@ from .config import get_settings
 from .database import Base, SessionLocal, engine, wait_for_db
 from .routes import auth, dashboards, exercises, plans, privacy, progress, research, sessions
 from .seed import seed_demo, seed_templates
+from .upgrade import add_missing_columns
 
 settings = get_settings()
 log = logging.getLogger("animated")
 VERSION = "1.0.0"
+CLEANUP_SECONDS = 600
 
 mimetypes.add_type("application/wasm", ".wasm")
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("application/octet-stream", ".task")
 
 
+def _close_stale_sessions() -> None:
+    with SessionLocal() as db:
+        closed = sessions.close_stale_sessions(db)
+    if closed:
+        log.info("Marked %d abandoned session(s) as stopped", closed)
+
+
+async def _cleanup_loop() -> None:
+    while True:
+        await asyncio.sleep(CLEANUP_SECONDS)
+        try:
+            await asyncio.to_thread(_close_stale_sessions)
+        except Exception:  # noqa: BLE001  (for example a locked database: the next round tries again)
+            log.exception("Could not close abandoned sessions")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     wait_for_db()
     Base.metadata.create_all(engine)  # prototype: no migration tool; see documentation/LIMITATIONS.md
+    add_missing_columns(engine)
     with SessionLocal() as db:
         seed_templates(db)
         if settings.seed_demo:
             seed_demo(db)
+    _close_stale_sessions()
+    cleanup = asyncio.create_task(_cleanup_loop())
     yield
+    cleanup.cancel()
+    with suppress(asyncio.CancelledError):
+        await cleanup
 
 
 app = FastAPI(title="RigVerse", version=VERSION, lifespan=lifespan,

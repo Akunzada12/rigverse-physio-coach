@@ -157,7 +157,7 @@ def test_full_session_round_trip_with_demo_accounts(login):
     plan = dash["plan"]
     assert plan and len(plan["items"]) == 3 and dash["therapist"] == "Dr. Demo Physio"
     assert plan["items"][0]["reference"]["approval_status"] == "approved"
-    before = pc.get(f"/api/progress/{pme['patient_id']}").json()["totals"]
+    before = pc.get(f"/api/progress/{pme['patient_id']}?data=simulated").json()["totals"]
 
     s = pc.post("/api/sessions", json={"plan_id": plan["id"], "camera_source": "simulated"}).json()
     ex_id = plan["items"][0]["exercise_id"]
@@ -183,7 +183,7 @@ def test_full_session_round_trip_with_demo_accounts(login):
     assert fin["status"] == "stopped"
     assert pc.post(f"/api/sessions/{s['id']}/results", json={"reps": reps}).status_code == 409  # finished sessions are closed
 
-    prog = pc.get(f"/api/progress/{pme['patient_id']}").json()
+    prog = pc.get(f"/api/progress/{pme['patient_id']}?data=simulated").json()
     assert prog["totals"]["sessions"] == before["sessions"] + 1
     assert prog["comfort"]["pain"] >= 1
     ex_row = next(e for e in prog["exercises"] if e["exercise_id"] == ex_id)
@@ -193,7 +193,7 @@ def test_full_session_round_trip_with_demo_accounts(login):
     dash_t = tc.get("/api/therapist/dashboard").json()
     row = next(p for p in dash_t["patients"] if p["patient_id"] == pme["patient_id"])
     assert row["attention"] and row["attention"][0]["comfort"] == "pain"
-    detail = tc.get(f"/api/therapist/patients/{pme['patient_id']}").json()
+    detail = tc.get(f"/api/therapist/patients/{pme['patient_id']}?data=simulated").json()
     assert detail["plans"] and detail["progress"]["totals"]["sessions"] >= 1
 
 
@@ -201,7 +201,7 @@ def test_repetitions_of_an_interrupted_session_are_counted(login):
     """The tab was closed mid-exercise: repetitions were saved, but no exercise summary was ever sent."""
     pc, pme = login(PATIENT)
     plan = pc.get("/api/patient/dashboard").json()["plan"]
-    url = f"/api/progress/{pme['patient_id']}"
+    url = f"/api/progress/{pme['patient_id']}?data=simulated"
     before = pc.get(url).json()["totals"]["attempted_reps"]
     s = pc.post("/api/sessions", json={"plan_id": plan["id"], "camera_source": "simulated"}).json()
     ex_id = plan["items"][0]["exercise_id"]

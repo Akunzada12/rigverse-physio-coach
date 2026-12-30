@@ -101,6 +101,7 @@ export default function PatientHome() {
         { label: t('Sessions in 30 days'), value: data.stats.sessions_30_days },
         { label: t('Repetitions that matched in 30 days'), value: data.stats.completed_reps_30_days },
       ]} />
+      {data.recent_sessions.some((s) => s.camera_source === 'simulated') && <p className="help">{t('Simulated sessions are not counted in these numbers.')}</p>}
 
       <Section title={t('Recent sessions')} aside={data.recent_sessions.length > 0 && <Link to="/progress" className="font-bold text-teal-700 underline underline-offset-4">{t('See all my progress')}</Link>} flush>
         {data.recent_sessions.length === 0 ? <p className="panel-body text-muted">{t('Your sessions appear here after you finish the first one.')}</p> : (

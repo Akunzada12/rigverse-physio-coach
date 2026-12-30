@@ -1,9 +1,11 @@
 """Privacy: consents, data export, account deletion, language/accessibility preferences."""
 from __future__ import annotations
 
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session as DbSession
 
 from .. import models, schemas
@@ -82,7 +84,8 @@ def export_my_data(user: models.User = Depends(get_current_user), db: DbSession 
         pid = user.patient.id
         out["profile"] = user.patient.profile_details or {}
         out["sessions"] = [{"id": s.id, "start": s.start_time.isoformat(), "status": s.status,
-                            "duration_seconds": s.duration_seconds, "camera_source": s.camera_source}
+                            "duration_seconds": s.duration_seconds, "camera_source": s.camera_source,
+                            "character": s.character}
                            for s in db.scalars(select(models.Session).where(models.Session.patient_id == pid))]
         sids = [s["id"] for s in out["sessions"]]
         if sids:
@@ -106,12 +109,43 @@ def export_my_data(user: models.User = Depends(get_current_user), db: DbSession 
     return out
 
 
+def _retire_therapist(user: models.User, db: DbSession) -> bool:
+    """Deactivate and anonymise a physiotherapist who has patients or plans. Deleting the row would cascade to the
+    plans, which belong to the patients' history. Returns False when nothing depends on the account."""
+    therapist = user.therapist
+    linked = db.scalars(select(models.Patient).where(models.Patient.therapist_id == therapist.id)).all()
+    has_plans = db.scalar(select(models.ExercisePlan.id).where(models.ExercisePlan.therapist_id == therapist.id).limit(1))
+    if not linked and has_plans is None:
+        return False
+    linked_ids = {p.id for p in linked}
+    for p in linked:
+        p.therapist_id = None
+        db.add(models.Consent(user_id=p.user_id, consent_type="share_with_therapist", granted=False))
+    # Nobody supervises these plans any more. A patient who already moved to another physiotherapist is not affected.
+    for plan, patient in db.execute(select(models.ExercisePlan, models.Patient)
+                                    .join(models.Patient, models.Patient.id == models.ExercisePlan.patient_id)
+                                    .where(models.ExercisePlan.status == "active")):
+        if patient.id in linked_ids or (plan.therapist_id == therapist.id and patient.therapist_id is None):
+            plan.status = "paused"
+    user.is_active = False
+    user.name = "Deleted physiotherapist"
+    user.email = f"deleted-{user.id}-{secrets.token_hex(4)}@deleted.invalid"  # the column is unique and required
+    user.password_hash = "!"  # matches no password
+    therapist.qualifications = ""
+    therapist.therapist_code = f"del-{secrets.token_hex(6)}"  # codes are compared in capitals, so this never matches
+    for table in (models.UserPreference, models.Consent):
+        db.execute(delete(table).where(table.user_id == user.id))
+    return True
+
+
 @router.post("/privacy/delete-account", status_code=204)
 def delete_account(body: DeleteMeIn, response: Response, user: models.User = Depends(get_current_user),
                    db: DbSession = Depends(get_db)):
-    """Permanently deletes the account and all of its exercise history."""
+    """Permanently deletes the account and all of its exercise history. A physiotherapist with patients or plans is
+    deactivated and anonymised instead, so that the patients keep their history."""
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(403, "Password is incorrect")
-    db.delete(user)
+    if not (user.therapist and _retire_therapist(user, db)):
+        db.delete(user)
     db.commit()
     response.delete_cookie(COOKIE_NAME, path="/")

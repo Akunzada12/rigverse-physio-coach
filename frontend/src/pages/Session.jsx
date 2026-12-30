@@ -14,6 +14,7 @@ import { STATE, SessionEngine } from '../engine/sessionEngine.js';
 import { cameraErrorKey, useTracking } from '../pose-tracking/useTracking.js';
 import { api } from '../services/api.js';
 import CartoonView from '../three-animation/CartoonView.jsx';
+import { characterIdOf } from '../three-animation/proportions.js';
 import { Voice, VoiceCommands, recognitionAvailable } from '../voice-assistant/voice.js';
 
 const COMFORT = [['ok', T('I feel fine')], ['mild_discomfort', T('A little uncomfortable')], ['pain', T('I have pain')]];
@@ -192,7 +193,7 @@ export default function Session() {
     painSent.current = true;
     setPainReport('saving');
     try {
-      const s = await api.startSession(plan.id, source);
+      const s = await api.startSession(plan.id, source, characterIdOf(prefs.character));
       await api.checkin(s.id, { stage: 'pre', comfort_response: 'pain', assistance_requested: true });
       await api.finishSession(s.id, { status: 'stopped', duration_seconds: 0 });
       setPainReport('saved');
@@ -210,7 +211,7 @@ export default function Session() {
       const engine = new SessionEngine(plan, { lang });
       engineRef.current = engine;
       wire(engine);
-      const s = await api.startSession(plan.id, source);
+      const s = await api.startSession(plan.id, source, characterIdOf(prefs.character));
       sessionId.current = s.id;
       api.checkin(s.id, { stage: 'pre', comfort_response: comfort, assistance_requested: false }).catch(() => {});
       startedAt.current = performance.now();
@@ -250,7 +251,7 @@ export default function Session() {
     if (!ok) return;
     try { await api.finishSession(sessionId.current, { status: summary.status, duration_seconds: summary.seconds }); setSummary({ ...summary, saved: true }); } catch { /* still offered */ }
   };
-  if (stage === 'summary') return <div className={page}><Summary summary={summary} plan={plan} sessionId={sessionId.current} post={postComfort} setPost={setPostComfort} onRetry={retrySave} /></div>;
+  if (stage === 'summary') return <div className={page}><Summary simulated={source === 'simulated'} summary={summary} plan={plan} sessionId={sessionId.current} post={postComfort} setPost={setPostComfort} onRetry={retrySave} /></div>;
 
   const mirror = prefs.camera_view !== 'normal';
   const simulated = source === 'simulated';
@@ -543,7 +544,7 @@ function PainPanel({ onStop, onContinue, confirming, onConfirm, onCancel }) {
 
 const ROW_STATUS = { completed: ['good', T('Completed')], skipped: ['neutral', T('Skipped')], incomplete: ['warn', T('Not finished')] };
 
-function Summary({ summary, plan, sessionId, post, setPost, onRetry }) {
+function Summary({ simulated, summary, plan, sessionId, post, setPost, onRetry }) {
   const { t, lang } = usePrefs();
   const [sent, setSent] = useState(''); // '' | saved | failed
   const byEx = useMemo(() => Object.fromEntries(plan.items.map((i) => [i.exercise_id, i.exercise])), [plan]);
@@ -589,7 +590,7 @@ function Summary({ summary, plan, sessionId, post, setPost, onRetry }) {
       </Section>
       <div className="flex flex-wrap gap-3">
         <Link className="btn btn-primary" to="/">{t('Back to home')}</Link>
-        <Link className="btn btn-secondary" to="/progress">{t('See my progress')}</Link>
+        <Link className="btn btn-secondary" to={simulated ? '/progress?data=simulated' : '/progress'}>{t('See my progress')}</Link>
       </div>
     </div>
   );

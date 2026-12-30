@@ -1,10 +1,10 @@
 """Exercise sessions: start, save per-repetition results, check-ins, finish."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session as DbSession
 
 from .. import models, schemas
@@ -12,6 +12,18 @@ from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_patient
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
+STALE_AFTER = timedelta(hours=6)  # also the longest duration a session can report
+
+
+def close_stale_sessions(db: DbSession) -> int:
+    """A closed tab never reports the end of its session. Mark such sessions as stopped and keep their repetitions.
+    The end time stays empty and the duration stays 0, because neither was measured."""
+    done = db.execute(update(models.Session)
+                      .where(models.Session.status == "in_progress",
+                             models.Session.start_time < datetime.now(timezone.utc) - STALE_AFTER)
+                      .values(status="stopped").execution_options(synchronize_session=False))
+    db.commit()
+    return done.rowcount
 
 
 def _own_session(session_id: int, patient: models.Patient, db: DbSession) -> models.Session:
@@ -26,6 +38,7 @@ def session_out(s: models.Session, db: DbSession) -> dict:
     return {"id": s.id, "patient_id": s.patient_id, "plan_id": s.plan_id, "status": s.status,
             "start_time": s.start_time.isoformat(), "end_time": s.end_time.isoformat() if s.end_time else None,
             "duration_seconds": s.duration_seconds, "camera_source": s.camera_source,
+            "character": s.character,
             "exercises": [{"exercise_id": r.exercise_id, "target_reps": r.target_reps, "completed_reps": r.repetition_count,
                            "attempted_reps": r.attempted_reps, "correction_count": r.correction_count,
                            "unable_count": r.unable_count, "status": r.status, "skip_reason": r.skip_reason}
@@ -40,7 +53,8 @@ def start_session(body: schemas.SessionIn, patient: models.Patient = Depends(req
         raise HTTPException(404, "Plan not found")
     if plan.status != "active":
         raise HTTPException(409, "This plan is paused. Please contact your physiotherapist.")
-    s = models.Session(patient_id=patient.id, plan_id=plan.id, camera_source=body.camera_source)
+    s = models.Session(patient_id=patient.id, plan_id=plan.id, camera_source=body.camera_source,
+                       character=body.character)
     db.add(s)
     db.commit()
     return session_out(s, db)

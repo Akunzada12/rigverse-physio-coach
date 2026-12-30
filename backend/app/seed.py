@@ -66,7 +66,8 @@ def _approved_copy(db: DbSession, ex: models.Exercise, therapist: models.Therapi
 
 def seed_demo(db: DbSession) -> None:
     s = get_settings()
-    if db.scalar(select(models.User).where(models.User.email == DEMO_THERAPIST_EMAIL)):
+    # either one is enough: a demo physiotherapist who deleted the account leaves the demo patient behind
+    if db.scalar(select(models.User.id).where(models.User.email.in_([DEMO_THERAPIST_EMAIL, DEMO_PATIENT_EMAIL])).limit(1)):
         return
     pw = hash_password(s.demo_password)
     tu = models.User(name="Dr. Demo Physio", email=DEMO_THERAPIST_EMAIL, password_hash=pw, role="therapist")

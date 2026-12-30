@@ -2,7 +2,7 @@ import { BarController, BarElement, CategoryScale, Chart, Legend, LineController
 import { useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../context/PrefsContext.jsx';
 import { color, series } from '../design/tokens.js';
-import { Badge, Empty, Facts, OutcomeBar, Section, fmtDate, fmtDateTime, pct } from './ui.jsx';
+import { Alert, Badge, Empty, Facts, OutcomeBar, Section, fmtDate, fmtDateTime, pct } from './ui.jsx';
 
 Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend);
 
@@ -90,9 +90,11 @@ export default function ProgressView({ data }) {
   const met = exercises.reduce((n, e) => n + e.reps_met, 0);
   const corrected = exercises.reduce((n, e) => n + e.reps_needing_correction, 0);
   const unseen = exercises.reduce((n, e) => n + e.reps_unable_to_assess, 0);
-  if (tot.sessions === 0) return <div className="panel"><Empty title={t('No sessions yet.')}>{t('Charts and results appear after the first session.')}</Empty></div>;
+  const simulated = data.data_source === 'simulated';
+  if (tot.sessions === 0) return <div className="panel"><Empty title={simulated ? t('No simulated sessions yet.') : t('No real-camera sessions yet.')}>{simulated ? t('Charts and results appear after the first session.') : t('Charts and results appear after the first session. Sessions made with the demo camera are under “Simulated”.')}</Empty></div>;
   return (
     <div className="space-y-6">
+      {simulated && <Alert kind="warn" title={t('Simulated data')}>{t('These results come from the demo camera, not from a real person.')}</Alert>}
       <Facts items={[
         { label: t('Sessions'), value: tot.sessions, hint: `${tot.completed_sessions} ${t('finished')}` },
         { label: t('Minutes exercised'), value: tot.total_minutes },
@@ -144,7 +146,6 @@ export default function ProgressView({ data }) {
         </div>
         {history.length > 8 && <div className="border-t border-line p-3"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setAll((v) => !v)}>{all ? t('Show fewer') : t('Show all {n} sessions', { n: history.length })}</button></div>}
       </Section>
-      {data.sessions.some((x) => x.camera_source === 'simulated') && <p className="help">{t('Sessions marked “simulated” were made with the demo camera, not a real person.')}</p>}
     </div>
   );
 }

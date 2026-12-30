@@ -133,6 +133,7 @@ class PlanPatchIn(BaseModel):
 class SessionIn(BaseModel):
     plan_id: int
     camera_source: Literal["webcam", "phone", "simulated"] = "webcam"
+    character: Literal["standard", "long", "short"] | None = None  # None = not reported, stored as empty
 
 
 class RepResultIn(BaseModel):

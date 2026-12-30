@@ -35,11 +35,13 @@ This is a working prototype built from the architecture document. It was tested 
 * **Phone camera**: there is no special phone-streaming protocol. Either open the site (over HTTPS) on the phone itself, or pick the
   phone as the camera when the computer can see it as a camera device (for example iPhone Continuity Camera).
 * **3D character**: a procedural cartoon built in code. Importing a designed GLB character is not implemented (see `3d_assets/README.md`).
-* **Database**: tables are created with `create_all`; **no migration tool**. 15 tables (the architecture document listed 14; a
+* **Database**: tables are created with `create_all`; **no migration tool**, only a small start-up step that adds missing columns
+  (`backend/app/upgrade.py`). 15 tables (the architecture document listed 14; a
   `user_preferences` table was added).
 * **Rate limiting** (login, registration) is in memory, so run one server process, and it resets on restart.
 * **Arm direction** on the live screen is information only. It is not part of the repetition result.
-* **Tracking speed and the chosen character are not stored** with a session, so the Research page cannot compare them yet.
+* **Tracking speed is not stored** with a session. **The chosen character is stored** for new sessions only (older ones stay empty), and the
+  Research page does not compare characters yet. It is the choice made before the session, also on a device that cannot draw 3D.
 * No email: there is no password reset, email verification or notification. A therapist or administrator must help users who forget passwords
   (currently by direct database access).
 * No audit log of therapist actions, no admin role, no multi-clinic separation: any therapist with the invite code can register.

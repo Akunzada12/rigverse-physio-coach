@@ -85,3 +85,10 @@ def sample_recording(n=60, lo=10.0, hi=90.0, key="shoulder_r"):
     import math
     vals = [round(lo + (hi - lo) * (0.5 - 0.5 * math.cos(2 * math.pi * i / (n - 1))), 2) for i in range(n)]
     return {"angles": {key: vals, "shoulder_l": vals}, "duration_ms": 4000, "n_reps": 3, "fps": 15}
+
+
+def approved_reference(tc, key):
+    """(exercise, the physiotherapist's own approved copy of the sample reference)."""
+    ex = next(e for e in tc.get("/api/exercises").json() if e["key"] == key)
+    tmpl = next(r for r in tc.get(f"/api/exercises/{ex['id']}/references").json() if r["approval_status"] == "template")
+    return ex, tc.post("/api/references/approve", json={"reference_id": tmpl["id"]}).json()

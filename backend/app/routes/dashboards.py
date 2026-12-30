@@ -11,7 +11,7 @@ from .. import models, schemas
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_patient, require_therapist
 from .plans import plan_out
-from .progress import _aware, compute_progress
+from .progress import DataSource, _aware, compute_progress, is_from
 
 router = APIRouter(prefix="/api", tags=["dashboards"])
 
@@ -22,7 +22,8 @@ def patient_dashboard(user: models.User = Depends(get_current_user), patient: mo
     plan = db.scalar(select(models.ExercisePlan).where(models.ExercisePlan.patient_id == patient.id,
                                                        models.ExercisePlan.status.in_(["active", "paused"]))
                      .order_by(models.ExercisePlan.id.desc()))
-    prog = compute_progress(patient, db, 30)
+    prog = compute_progress(patient, db, 30)  # totals: real camera only
+    recent = compute_progress(patient, db, 30, None)["sessions"]  # a list that labels simulated sessions
     week_ago = datetime.now(timezone.utc) - timedelta(days=7)
     return {
         "name": user.name,
@@ -31,7 +32,7 @@ def patient_dashboard(user: models.User = Depends(get_current_user), patient: mo
         "plan": plan_out(plan) if plan else None,
         "stats": {"sessions_last_7_days": sum(1 for s in prog["sessions"] if _aware(datetime.fromisoformat(s["date"])) >= week_ago),
                   "completed_reps_30_days": prog["totals"]["completed_reps"], "sessions_30_days": prog["totals"]["sessions"]},
-        "recent_sessions": prog["sessions"][-5:][::-1],
+        "recent_sessions": recent[-5:][::-1],
     }
 
 
@@ -53,9 +54,10 @@ def therapist_dashboard(therapist: models.Therapist = Depends(require_therapist)
         plan = db.scalar(select(models.ExercisePlan).where(models.ExercisePlan.patient_id == p.id,
                                                            models.ExercisePlan.status.in_(["active", "paused"]))
                          .order_by(models.ExercisePlan.id.desc()))
-        last = db.scalar(select(models.Session).where(models.Session.patient_id == p.id)
-                         .order_by(models.Session.start_time.desc()).limit(1))
-        recent = [s for s in db.scalars(select(models.Session).where(models.Session.patient_id == p.id)) if _aware(s.start_time) >= since]
+        sessions = [s for s in db.scalars(select(models.Session).where(models.Session.patient_id == p.id)
+                                          .order_by(models.Session.start_time)) if is_from(s, "camera")]
+        last = sessions[-1] if sessions else None
+        recent = [s for s in sessions if _aware(s.start_time) >= since]
         flags = [c for c in db.scalars(select(models.PatientCheckin).where(models.PatientCheckin.patient_id == p.id)
                                        .order_by(models.PatientCheckin.created_at.desc()))
                  if _aware(c.created_at) >= since and (c.comfort_response == "pain" or c.assistance_requested)]
@@ -73,10 +75,10 @@ def therapist_dashboard(therapist: models.Therapist = Depends(require_therapist)
 
 
 @router.get("/therapist/patients/{patient_id}")
-def therapist_patient(patient_id: int, user: models.User = Depends(get_current_user),
+def therapist_patient(patient_id: int, data: DataSource = "camera", user: models.User = Depends(get_current_user),
                       therapist: models.Therapist = Depends(require_therapist), db: DbSession = Depends(get_db)):
     p = get_accessible_patient(patient_id, user, db)
     plans = db.scalars(select(models.ExercisePlan).where(models.ExercisePlan.patient_id == p.id)
                        .order_by(models.ExercisePlan.id.desc())).all()
     return {"patient_id": p.id, "name": p.user.name, "email": p.user.email, "profile": p.profile_details or {},
-            "plans": [plan_out(pl) for pl in plans], "progress": compute_progress(p, db, 90)}
+            "plans": [plan_out(pl) for pl in plans], "progress": compute_progress(p, db, 90, data)}

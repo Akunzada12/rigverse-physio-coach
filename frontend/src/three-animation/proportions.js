@@ -19,7 +19,9 @@ export const CHARACTERS = {
   },
 };
 export const CHARACTER_IDS = Object.keys(CHARACTERS);
-export const characterOf = (id) => CHARACTERS[id] || CHARACTERS.standard;
+/** The id of the body that is really drawn: an unknown choice falls back to the standard one. */
+export const characterIdOf = (id) => (CHARACTER_IDS.includes(id) ? id : 'standard');
+export const characterOf = (id) => CHARACTERS[characterIdOf(id)];
 
 /** Standing height of a body in scene units (used only to frame the camera). */
 export const bodyHeight = (B) => B.ankleH + B.shank + B.thigh + B.torso + B.neck + 2 * B.headR;

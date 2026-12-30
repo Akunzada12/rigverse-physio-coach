@@ -44,7 +44,7 @@ export const api = {
   patientDashboard: () => get('/patient/dashboard'),
   updateProfile: (b) => put('/patient/profile', b),
   therapistDashboard: () => get('/therapist/dashboard'),
-  therapistPatient: (id) => get(`/therapist/patients/${id}`),
+  therapistPatient: (id, data = 'camera') => get(`/therapist/patients/${id}?data=${data}`),
   // exercises & references
   exercises: () => get('/exercises'),
   exercise: (id) => get(`/exercises/${id}`),
@@ -60,18 +60,19 @@ export const api = {
   patientPlans: (patientId) => get(`/plans/${patientId}`),
   patchPlan: (id, b) => patch(`/plans/${id}`, b),
   // sessions
-  startSession: (plan_id, camera_source) => post('/sessions', { plan_id, camera_source }),
+  startSession: (plan_id, camera_source, character) => post('/sessions', { plan_id, camera_source, character }),
   saveResults: (id, b) => post(`/sessions/${id}/results`, b),
   checkin: (id, b) => post(`/sessions/${id}/checkin`, b),
   finishSession: (id, b) => post(`/sessions/${id}/finish`, b),
   session: (id) => get(`/sessions/${id}`),
-  // progress & reports
-  progress: (patientId, days = 90) => get(`/progress/${patientId}?days=${days}`),
-  report: (patientId, days = 90) => get(`/reports/${patientId}?days=${days}`),
-  reportCsvUrl: (patientId, days = 90) => `/api/reports/${patientId}?format=csv&days=${days}`,
-  saveReport: (patientId, days = 90) => post(`/reports/${patientId}?days=${days}`),
+  // progress & reports; data: 'camera' (real webcam or phone) or 'simulated'
+  progress: (patientId, days = 90, data = 'camera') => get(`/progress/${patientId}?days=${days}&data=${data}`),
+  report: (patientId, days = 90, data = 'camera') => get(`/reports/${patientId}?days=${days}&data=${data}`),
+  reportCsvUrl: (patientId, days = 90, data = 'camera') => `/api/reports/${patientId}?format=csv&days=${days}&data=${data}`,
+  saveReport: (patientId, days = 90, data = 'camera') => post(`/reports/${patientId}?days=${days}&data=${data}`),
   savedReports: (patientId) => get(`/reports/${patientId}/saved`),
   researchSummary: () => get('/research/summary'),
+  researchCsvUrl: (data = 'camera') => `/api/research/repetitions.csv?data=${data}`,
   // privacy & preferences
   preferences: () => get('/preferences'),
   savePreferences: (b) => put('/preferences', b),

@@ -83,8 +83,8 @@ templates and the exercises in their own plans. A plan may only use a reference 
 | Plans | `POST plans`, `GET plans/{patient_id}`, `GET plans/detail/{plan_id}`, `PATCH plans/{plan_id}` |
 | Sessions | `POST sessions`, `POST sessions/{id}/results`, `POST sessions/{id}/checkin`, `POST sessions/{id}/finish`, `GET sessions/{id}` |
 | Dashboards | `GET patient/dashboard`, `PUT patient/profile`, `GET therapist/dashboard`, `GET therapist/patients/{id}` |
-| Progress | `GET progress/{patient_id}?days=`, `GET/POST reports/{patient_id}` (json or csv), `GET reports/{patient_id}/saved` |
-| Research | `GET research/summary` (physiotherapist only, own linked patients; read-only; real camera and simulated kept apart) |
+| Progress | `GET progress/{patient_id}?days=&data=camera\|simulated`, `GET/POST reports/{patient_id}` (json or csv), `GET reports/{patient_id}/saved` |
+| Research | `GET research/summary`, `GET research/repetitions.csv?data=camera\|simulated` (one row per repetition, patients as numbers) (physiotherapist only, own linked patients; read-only; real camera and simulated kept apart) |
 | Privacy / prefs | `GET/POST privacy/consents`, `GET privacy/export`, `POST privacy/delete-account`, `GET/PUT preferences`, `GET health` |
 
 Interactive docs at `/api/docs` when `ENABLE_DOCS=true`.

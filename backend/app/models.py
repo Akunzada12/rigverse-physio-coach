@@ -145,6 +145,8 @@ class Session(Base):
     status: Mapped[str] = mapped_column(String(16), default="in_progress")  # in_progress | completed | stopped
     camera_source: Mapped[str] = mapped_column(String(32), default="webcam")  # webcam | phone | simulated
     duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    # standard | long | short; NULL = not recorded (sessions from before this column existed). See upgrade.py
+    character: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class MovementResult(Base):

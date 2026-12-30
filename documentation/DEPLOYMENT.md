@@ -74,7 +74,8 @@ Restart=on-failure
   bytes and the app fails to start.)
 * Tables are created automatically on first start. `database/schema.sql` is the same schema as plain SQL if you prefer to create
   it yourself; it loads cleanly into PostgreSQL 16.
-* **There are no migrations yet.** When a later version changes the tables you must migrate by hand (or adopt Alembic).
+* **New columns are added at start-up** by `backend/app/upgrade.py`; old rows are kept and stay empty in the new column. There is no
+  tool for other table changes: migrate those by hand (or adopt Alembic). Make a backup before you update.
 
 ## 4. The pose model
 

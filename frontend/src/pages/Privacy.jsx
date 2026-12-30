@@ -84,7 +84,13 @@ export default function Privacy() {
 
       <form onSubmit={del} className="panel panel-body space-y-3 border-danger-200">
         <h2 className="h-section text-danger-800">{t('Delete my account')}</h2>
-        <p>{t('This permanently deletes your account and all your exercise history. It cannot be undone.')}</p>
+        {user.role === 'therapist' ? (
+          <>
+            <p>{t('Your login stops working, and your name and email are removed. This cannot be undone.')}</p>
+            <p>{t('If you have patients or have made plans, your patients keep their exercise history. They are unlinked from you and their plans are paused until another physiotherapist takes over.')}</p>
+            <p>{t('If you have no patients and no plans, the account is deleted completely.')}</p>
+          </>
+        ) : <p>{t('This permanently deletes your account and all your exercise history. It cannot be undone.')}</p>}
         {error && <Alert kind="error">{error}</Alert>}
         <Field label={t('Type your password to confirm')} htmlFor="delpw"><PasswordInput id="delpw" name="delpw" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <button className="btn btn-danger">{t('Delete my account')}</button>
